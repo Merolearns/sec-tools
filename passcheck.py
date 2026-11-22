@@ -159,7 +159,11 @@ def score_password(password, common):
         suggestions.append("mix in " + ", ".join(missing))
 
     # naive repetition check
-    if len(set(lowered)) < length / 2:
+    single_char = len(set(lowered)) == 1
+    if single_char:
+        issues.append("password is a single character repeated — "
+                      "trivially guessable")
+    elif len(set(lowered)) < length / 2:
         issues.append("lots of repeated characters")
 
     # keyboard-walk-ish sequences
@@ -179,7 +183,7 @@ def score_password(password, common):
     score += min(length, 20) * 2.5            # up to 50 for length
     score += variety * 7.5                    # up to 30 for variety
     score += min(entropy / 128 * 20, 20)      # up to 20 for entropy
-    if exact_common:
+    if exact_common or single_char:
         score = min(score, 10)
     elif embedded:
         score = min(score, 25)

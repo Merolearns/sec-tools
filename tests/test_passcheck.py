@@ -44,6 +44,16 @@ def test_strong_password_scores_high():
     assert result["label"] == "strong"
 
 
+def test_single_repeated_character_capped():
+    # "aaaaaaaaaaaa" used to score 46 ("fair"): one repeated character
+    # is trivially guessable no matter how long it is
+    for pw in ("aaaaaaaaaaaa", "111111111111", " " * 12, "AaAaAaAaAaAa"):
+        result = score_password(pw, set())
+        assert result["score"] <= 10
+        assert result["label"] == "weak"
+        assert any("single character repeated" in i for i in result["issues"])
+
+
 def test_short_password_flagged():
     common = load_common_passwords()
     result = score_password("ab12", common)
