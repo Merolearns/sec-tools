@@ -32,6 +32,12 @@ def _resolve(target):
     try:
         return socket.gethostbyname(target), None
     except socket.gaierror:
+        pass
+    # gethostbyname is IPv4-only — fall back to IPv6 the same way the
+    # CLI does, so ::1 and IPv6 hostnames work in the web UI too
+    try:
+        return socket.getaddrinfo(target, None, socket.AF_INET6)[0][4][0], None
+    except socket.gaierror:
         return None, (f"Can't resolve {target!r} — check the hostname or "
                       "IP address and try again.")
 

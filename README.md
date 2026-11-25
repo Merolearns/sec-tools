@@ -41,7 +41,7 @@ python3 port_scout.py scanme.nmap.org --common
 python3 port_scout.py 192.168.1.1 --ports 20-100 --threads 50 --timeout 0.5
 ```
 
-It resolves the target, scans with a thread pool, tries to read a service banner from each open port, and prints a summary with elapsed time. Service names are best guesses from a small built-in table of well-known ports. `scanme.nmap.org` exists specifically for practicing this kind of thing.
+It resolves the target, scans with a thread pool, tries to read a service banner from each open port, and prints a summary with elapsed time. IPv6 targets work too — `::1` and IPv6 hostnames resolve the same way in the CLI and the web UI. Service names are best guesses from a small built-in table of well-known ports. `scanme.nmap.org` exists specifically for practicing this kind of thing.
 
 Example output:
 

@@ -105,6 +105,12 @@ def resolve_target(target):
     try:
         return socket.gethostbyname(target)
     except socket.gaierror:
+        pass
+    # gethostbyname is IPv4-only, so an IPv6 literal (or IPv6-only
+    # hostname) falls through to here instead of erroring out
+    try:
+        return socket.getaddrinfo(target, None, socket.AF_INET6)[0][4][0]
+    except socket.gaierror:
         print(f"error: can't resolve {target!r}", file=sys.stderr)
         sys.exit(2)
 

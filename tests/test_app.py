@@ -154,3 +154,43 @@ def test_unknown_route_is_404(client):
     resp = client.get("/no-such-page")
     assert resp.status_code == 404
     assert b"Page not found" in resp.data
+
+
+def _open_ipv6_test_server():
+    """Listening IPv6 socket on ::1; return (sock, port)."""
+    srv = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("::1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+
+    def accept_once():
+        try:
+            conn, _ = srv.accept()
+            conn.sendall(b"TEST-BANNER 1.0\r\n")
+            conn.close()
+        except OSError:
+            pass
+
+    threading.Thread(target=accept_once, daemon=True).start()
+    return srv, port
+
+
+def test_port_scout_ipv6_target(client):
+    # ::1 used to fail resolution in the web UI ("Can't resolve")
+    # even though the scanner itself handles IPv6 fine
+    srv, port = _open_ipv6_test_server()
+    try:
+        resp = client.post("/port-scout", data={
+            "target": "::1",
+            "ports": str(port),
+            "threads": "10",
+            "timeout": "1.0",
+        })
+        assert resp.status_code == 200
+        assert str(port).encode() in resp.data
+        assert b"open" in resp.data
+        assert b"TEST-BANNER" in resp.data
+        assert b"Can&#39;t resolve" not in resp.data
+    finally:
+        srv.close()

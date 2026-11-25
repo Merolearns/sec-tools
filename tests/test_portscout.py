@@ -42,6 +42,41 @@ def test_resolve_localhost():
     assert resolve_target("localhost") == "127.0.0.1"
 
 
+def test_resolve_ipv6_literal():
+    # gethostbyname is IPv4-only, so ::1 used to die with "can't resolve"
+    assert resolve_target("::1") == "::1"
+
+
+def _open_ipv6_test_server():
+    """Listening IPv6 socket on ::1; return (sock, port)."""
+    srv = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("::1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+
+    def accept_once():
+        try:
+            conn, _ = srv.accept()
+            conn.sendall(b"TEST-BANNER 1.0\r\n")
+            conn.close()
+        except OSError:
+            pass
+
+    threading.Thread(target=accept_once, daemon=True).start()
+    return srv, port
+
+
+def test_ipv6_open_port_scanned():
+    srv, port = _open_ipv6_test_server()
+    try:
+        is_open, banner = grab_banner("::1", port, timeout=2.0)
+        assert is_open is True
+        assert "TEST-BANNER" in banner
+    finally:
+        srv.close()
+
+
 def _open_test_server():
     """Bind a listening socket on an ephemeral port; return (sock, port)."""
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
