@@ -58,10 +58,12 @@ def test_two_character_password_capped():
     # "aaaa1111" used to score 41 ("fair") and "a1a1a1a1a1a1" 51: two
     # different characters is barely better than one repeated character
     # - the keyspace is tiny no matter how long it is
-    for pw in ("aaaa1111", "a1a1a1a1a1a1", "abababababab", "121212121212"):
+    for pw in ("aaaa1111", "a1a1a1a1a1a1", "abababababab", "121212121212",
+               "1111aaaa", "zzzz0000zzzz"):
         result = score_password(pw, set())
         assert result["score"] <= 10
         assert result["label"] == "weak"
+        assert any("2 different characters" in i for i in result["issues"])
 
 
 def test_short_password_flagged():

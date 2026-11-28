@@ -163,6 +163,8 @@ def score_password(password, common):
     if single_char:
         issues.append("password is a single character repeated — "
                       "trivially guessable")
+    elif len(set(lowered)) <= 2:
+        issues.append("only 2 different characters — trivially guessable")
     elif len(set(lowered)) < length / 2:
         issues.append("lots of repeated characters")
 
