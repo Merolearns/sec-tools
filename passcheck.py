@@ -183,7 +183,10 @@ def score_password(password, common):
     score += min(length, 20) * 2.5            # up to 50 for length
     score += variety * 7.5                    # up to 30 for variety
     score += min(entropy / 128 * 20, 20)      # up to 20 for entropy
-    if exact_common or single_char:
+    # two different characters at most ("aaaa1111", "a1a1a1a1a1a1") is
+    # barely better than one repeated character - the keyspace is tiny
+    # whatever the length, so cap it the same way
+    if exact_common or len(set(lowered)) <= 2:
         score = min(score, 10)
     elif embedded:
         score = min(score, 25)
