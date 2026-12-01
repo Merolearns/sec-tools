@@ -160,11 +160,22 @@ def score_password(password, common):
 
     # naive repetition check
     single_char = len(set(lowered)) == 1
+    # a short pattern tiled to fill the password ("Ab1!Ab1!Ab1!") has
+    # the keyspace of the pattern alone, whatever the length - find
+    # the smallest period that tiles it exactly (a partial final
+    # repeat still counts)
+    pattern_len = next(
+        (p for p in range(1, length // 2 + 1)
+         if all(lowered[i] == lowered[i % p] for i in range(length))),
+        None,
+    )
     if single_char:
         issues.append("password is a single character repeated — "
                       "trivially guessable")
     elif len(set(lowered)) <= 2:
         issues.append("only 2 different characters — trivially guessable")
+    elif pattern_len:
+        issues.append("a short pattern repeated — trivially guessable")
     elif len(set(lowered)) < length / 2:
         issues.append("lots of repeated characters")
 
@@ -187,8 +198,10 @@ def score_password(password, common):
     score += min(entropy / 128 * 20, 20)      # up to 20 for entropy
     # two different characters at most ("aaaa1111", "a1a1a1a1a1a1") is
     # barely better than one repeated character - the keyspace is tiny
-    # whatever the length, so cap it the same way
-    if exact_common or len(set(lowered)) <= 2:
+    # whatever the length, so cap it the same way. A tiled pattern
+    # ("Ab1!Ab1!Ab1!") is the same story - it used to score 86
+    # ("strong") because the repetition check only added an issue
+    if exact_common or len(set(lowered)) <= 2 or pattern_len:
         score = min(score, 10)
     elif embedded:
         score = min(score, 25)

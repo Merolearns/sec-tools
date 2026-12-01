@@ -66,6 +66,27 @@ def test_two_character_password_capped():
         assert any("2 different characters" in i for i in result["issues"])
 
 
+def test_repeated_pattern_capped():
+    # "Ab1!Ab1!Ab1!Ab1!" used to score 86 ("strong"): the repetition
+    # check flagged it but never capped the score, and the keyspace
+    # cap only fired at 2 different characters or fewer - a tiled
+    # pattern has the keyspace of the pattern alone
+    for pw in ("Ab1!Ab1!Ab1!Ab1!", "xQ9#xQ9#xQ9#xQ9#",
+               "abcabcabcabc", "Ab1!Ab1!Ab1!Ab"):
+        result = score_password(pw, set())
+        assert result["score"] <= 10
+        assert result["label"] == "weak"
+        assert any("short pattern repeated" in i for i in result["issues"])
+
+
+def test_non_tiled_password_not_pattern_capped():
+    # repeated letters alone must not trip the pattern cap - only an
+    # exact tiling of a short pattern does
+    result = score_password("correcthorsebatterystaple", set())
+    assert not any("short pattern" in i for i in result["issues"])
+    assert result["score"] > 10
+
+
 def test_short_password_flagged():
     common = load_common_passwords()
     result = score_password("ab12", common)
