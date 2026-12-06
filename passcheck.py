@@ -174,8 +174,11 @@ def score_password(password, common):
                       "trivially guessable")
     elif len(set(lowered)) <= 2:
         issues.append("only 2 different characters — trivially guessable")
-    elif pattern_len:
+    elif pattern_len and pattern_len <= 4:
         issues.append("a short pattern repeated — trivially guessable")
+    elif pattern_len:
+        issues.append("a repeated pattern — only as strong as the part "
+                      "that repeats")
     elif len(set(lowered)) < length / 2:
         issues.append("lots of repeated characters")
 
@@ -198,12 +201,30 @@ def score_password(password, common):
     score += min(entropy / 128 * 20, 20)      # up to 20 for entropy
     # two different characters at most ("aaaa1111", "a1a1a1a1a1a1") is
     # barely better than one repeated character - the keyspace is tiny
-    # whatever the length, so cap it the same way. A tiled pattern
-    # ("Ab1!Ab1!Ab1!") is the same story - it used to score 86
-    # ("strong") because the repetition check only added an issue
-    if exact_common or len(set(lowered)) <= 2 or pattern_len:
+    # whatever the length, so cap it the same way
+    if exact_common or len(set(lowered)) <= 2:
         score = min(score, 10)
-    elif embedded:
+    if pattern_len:
+        # a tiled pattern has the keyspace of one copy, not the full
+        # length - "Ab1!Ab1!Ab1!" used to score 86 ("strong") because
+        # the repetition check only added an issue. A unit of 4 chars
+        # or fewer is trivially guessable; a longer unit caps at
+        # what that unit alone would score under this same formula
+        if pattern_len <= 4:
+            score = min(score, 10)
+        else:
+            unit = password[:pattern_len]
+            unit_variety = sum([
+                any(c.islower() for c in unit),
+                any(c.isupper() for c in unit),
+                any(c.isdigit() for c in unit),
+                any(c in SYMBOLS for c in unit),
+            ])
+            unit_score = (min(pattern_len, 20) * 2.5
+                          + unit_variety * 7.5
+                          + min(entropy_bits(unit) / 128 * 20, 20))
+            score = min(score, unit_score)
+    if embedded:
         score = min(score, 25)
     score = max(0, min(100, round(score)))
 

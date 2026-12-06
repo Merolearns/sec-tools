@@ -79,6 +79,18 @@ def test_repeated_pattern_capped():
         assert any("short pattern repeated" in i for i in result["issues"])
 
 
+def test_doubled_unit_capped_at_unit_strength():
+    # a longer unit repeated is only as strong as one copy - not
+    # trivially guessable like a 4-char unit, but the full length
+    # must not count twice either
+    doubled = score_password("xQ9#mZ2!xQ9#mZ2!", set())
+    single = score_password("xQ9#mZ2!", set())
+    assert doubled["score"] == single["score"]
+    assert doubled["score"] > 10
+    assert any("only as strong as the part that repeats" in i
+               for i in doubled["issues"])
+
+
 def test_non_tiled_password_not_pattern_capped():
     # repeated letters alone must not trip the pattern cap - only an
     # exact tiling of a short pattern does
