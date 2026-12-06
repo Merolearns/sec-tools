@@ -109,11 +109,15 @@ def score_password(password, common):
     # Only words of 6+ letters count, so short entries like "solo" or
     # "007" can't false-positive inside an unrelated password. Longest
     # match wins, so the message names the most specific word found.
+    # Search the lowered form too: deleet rewrites digits and symbols,
+    # so a digit-heavy entry like "123456789" could never appear in
+    # the normalized string and would slip past with extras bolted on.
     embedded = None
     if not exact_common:
         embedded = max(
             (word for word in common
-             if len(word) >= 6 and word in normalized),
+             if len(word) >= 6 and (word in normalized
+                                     or word in lowered)),
             key=len, default=None)
     if exact_common:
         if leeted and lowered not in common:

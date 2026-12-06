@@ -183,6 +183,18 @@ def test_leetspeak_embedded_common_word_flagged():
     assert any("'superman'" in i for i in result["issues"])
 
 
+def test_digit_common_password_with_extras_flagged():
+    # deleet rewrites digits, so "123456789" can never appear in the
+    # normalized string - searching only that form let digit-heavy
+    # list entries with extras score "fair" (48) instead of capped.
+    common = load_common_passwords()
+    assert "123456789" in common
+    result = score_password("123456789!", common)
+    assert result["score"] <= 25
+    assert result["label"] == "weak"
+    assert any("'123456789'" in i for i in result["issues"])
+
+
 def test_short_common_words_do_not_false_positive():
     # short list entries ("solo", "007") must not flag unrelated passwords
     common = load_common_passwords()
