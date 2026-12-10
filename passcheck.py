@@ -166,10 +166,11 @@ def score_password(password, common):
     single_char = len(set(lowered)) == 1
     # a short pattern tiled to fill the password ("Ab1!Ab1!Ab1!") has
     # the keyspace of the pattern alone, whatever the length - find
-    # the smallest period that tiles it exactly (a partial final
-    # repeat still counts)
+    # the smallest period that tiles it (a partial final repeat
+    # still counts, as long as at least half of it is there - a
+    # unit repeated 1.5x is no stronger than one copy)
     pattern_len = next(
-        (p for p in range(1, length // 2 + 1)
+        (p for p in range(1, (2 * length) // 3 + 1)
          if all(lowered[i] == lowered[i % p] for i in range(length))),
         None,
     )

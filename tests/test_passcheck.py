@@ -91,6 +91,16 @@ def test_doubled_unit_capped_at_unit_strength():
                for i in doubled["issues"])
 
 
+def test_half_repeated_unit_capped_at_unit_strength():
+    # 1.5 copies of a unit must not score above one copy just
+    # because the period is longer than half the password
+    partial = score_password("Xk9!mQ2#vRXk9!m", set())
+    single = score_password("Xk9!mQ2#vR", set())
+    assert partial["score"] == single["score"]
+    assert any("only as strong as the part that repeats" in i
+               for i in partial["issues"])
+
+
 def test_non_tiled_password_not_pattern_capped():
     # repeated letters alone must not trip the pattern cap - only an
     # exact tiling of a short pattern does
