@@ -205,3 +205,26 @@ def test_silent_non_http_port_reports_empty_banner():
         assert banner == ""
     finally:
         srv.close()
+
+
+def test_crlf_banner_loses_trailing_carriage_return():
+    # a multi-line CRLF banner kept its \r: split("\n") left
+    # "SSH-2.0-OpenSSH_9.6\r" as the first line
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+
+    def serve_once():
+        conn, _ = srv.accept()
+        conn.sendall(b"SSH-2.0-OpenSSH_9.6\r\nprotocol mismatch\r\n")
+        conn.close()
+
+    threading.Thread(target=serve_once, daemon=True).start()
+    try:
+        is_open, banner = grab_banner("127.0.0.1", port, timeout=2.0)
+        assert is_open is True
+        assert banner == "SSH-2.0-OpenSSH_9.6"
+    finally:
+        srv.close()

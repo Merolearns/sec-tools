@@ -84,7 +84,10 @@ def grab_banner(ip, port, timeout):
                     data = sock.recv(1024)
                 except (socket.timeout, ConnectionResetError, OSError):
                     data = b""
-            banner = data.decode("utf-8", errors="replace").strip().split("\n")[0]
+            # splitlines, not split("\n"): a CRLF banner ("SSH-2.0...\r\n")
+            # kept its trailing \r on the first line when more lines followed
+            text = data.decode("utf-8", errors="replace").strip()
+            banner = text.splitlines()[0] if text else ""
             return True, banner[:80]
     except (socket.timeout, ConnectionRefusedError, OSError):
         return False, ""

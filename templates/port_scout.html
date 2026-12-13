@@ -82,7 +82,7 @@
           <td class="amount">{{ row.port }}</td>
           <td><span class="state state-{{ row.state }}">{{ row.state }}</span></td>
           <td>{{ row.service }}</td>
-          <td class="mono banner-cell">{{ row.banner or "&mdash;" }}</td>
+          <td class="mono banner-cell">{{ row.banner or "—" }}</td>
         </tr>
         {% endfor %}
       </tbody>

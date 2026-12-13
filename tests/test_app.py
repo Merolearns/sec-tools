@@ -194,3 +194,38 @@ def test_port_scout_ipv6_target(client):
         assert b"Can&#39;t resolve" not in resp.data
     finally:
         srv.close()
+
+
+def test_port_scout_empty_banner_renders_a_dash_not_an_entity(client):
+    # the empty-banner cell used to show the literal text "&mdash;"
+    # (Jinja escaped the & in the string), not an em dash
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+
+    def accept_once():
+        try:
+            conn, _ = srv.accept()
+            conn.settimeout(5)
+            conn.recv(1024)  # swallow any probe, stay quiet
+            conn.close()
+        except OSError:
+            pass
+
+    threading.Thread(target=accept_once, daemon=True).start()
+    try:
+        resp = client.post("/port-scout", data={
+            "target": "127.0.0.1",
+            "ports": str(port),
+            "threads": "10",
+            "timeout": "0.5",
+        })
+        assert resp.status_code == 200
+        assert b"open" in resp.data
+        assert "—".encode() in resp.data
+        assert b"&mdash;" not in resp.data
+        assert b"&amp;mdash;" not in resp.data
+    finally:
+        srv.close()
