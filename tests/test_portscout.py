@@ -228,3 +228,17 @@ def test_crlf_banner_loses_trailing_carriage_return():
         assert banner == "SSH-2.0-OpenSSH_9.6"
     finally:
         srv.close()
+
+
+def test_nan_timeout_is_a_usage_error(monkeypatch, capsys):
+    # --timeout nan passed both range comparisons (they're False for
+    # NaN) and crashed inside the scanner with a ValueError traceback
+    monkeypatch.setattr(sys, "argv", ["port_scout.py", "127.0.0.1",
+                                      "--ports", "9", "--timeout", "nan"])
+    try:
+        main()
+    except SystemExit as e:
+        assert e.code == 2
+        assert "timeout must be between 0 and 30 seconds" in capsys.readouterr().err
+        return
+    raise AssertionError("expected SystemExit")

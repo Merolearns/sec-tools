@@ -136,7 +136,7 @@ def main():
 
     if args.threads < 1 or args.threads > 1000:
         parser.error("threads must be between 1 and 1000")
-    if args.timeout <= 0 or args.timeout > 30:
+    if not 0 < args.timeout <= 30:  # NaN fails both comparisons
         parser.error("timeout must be between 0 and 30 seconds")
 
     ip = resolve_target(args.target)
