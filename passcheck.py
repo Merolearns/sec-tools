@@ -22,7 +22,11 @@ SYMBOLS = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~ ")
 def load_common_passwords():
     try:
         with open(COMMON_PASSWORDS_FILE) as f:
-            return {line.strip().lower() for line in f if line.strip()}
+            # the file's header is #-prefixed comments - without this
+            # skip they loaded as "passwords" too, so the comment text
+            # itself scored as a commonly used password
+            return {line.strip().lower() for line in f
+                    if line.strip() and not line.lstrip().startswith("#")}
     except OSError:
         return set()  # list missing: skip the check, don't crash
 

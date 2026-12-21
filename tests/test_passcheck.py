@@ -37,6 +37,21 @@ def test_common_password_detected():
     assert any("commonly used" in i for i in result["issues"])
 
 
+def test_common_password_loader_skips_comment_lines():
+    # common_passwords.txt opens with a #-prefixed header; those lines
+    # used to load as entries, so the header text itself scored as a
+    # commonly used password
+    common = load_common_passwords()
+    assert "password" in common
+    assert not any(entry.startswith("#") for entry in common)
+    result = score_password("# common_passwords.txt", common)
+    # no longer an exact-list hit (it may still trip the separate
+    # embedded-word check for "password", which is correct)
+    assert not any("one of the most commonly used" in i
+                   for i in result["issues"])
+    assert result["score"] > 10
+
+
 def test_strong_password_scores_high():
     common = load_common_passwords()
     result = score_password("xQ9#mZ2!vLp4@wT", common)
