@@ -30,6 +30,15 @@ SERVICE_NAMES = {
 }
 
 
+def _port_num(text, part, kind):
+    # int() alone accepts "1_0" as 10 and non-ASCII digits as numbers,
+    # so a typo'd spec silently scanned different ports than typed -
+    # only plain ASCII digits count as a port here
+    if not text.isascii() or not text.isdigit():
+        raise ValueError(f"bad {kind}: {part!r}")
+    return int(text)
+
+
 def parse_ports(spec):
     """Turn '80', '20-25', or '22,80,443' into a sorted list of ints."""
     ports = set()
@@ -39,18 +48,13 @@ def parse_ports(spec):
             continue
         if "-" in part:
             start, _, end = part.partition("-")
-            try:
-                start, end = int(start), int(end)
-            except ValueError:
-                raise ValueError(f"bad port range: {part!r}")
+            start = _port_num(start, part, "port range")
+            end = _port_num(end, part, "port range")
             if not (1 <= start <= end <= 65535):
                 raise ValueError(f"port range out of bounds: {part!r}")
             ports.update(range(start, end + 1))
         else:
-            try:
-                port = int(part)
-            except ValueError:
-                raise ValueError(f"bad port: {part!r}")
+            port = _port_num(part, part, "port")
             if not 1 <= port <= 65535:
                 raise ValueError(f"port out of bounds: {part!r}")
             ports.add(port)

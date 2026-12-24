@@ -38,6 +38,17 @@ def test_parse_rejects_inverted_range():
     raise AssertionError("expected ValueError")
 
 
+def test_parse_rejects_underscore_and_unicode_digits():
+    # int() accepts "1_0" as 10 and non-ASCII digits as numbers, so
+    # these used to silently scan different ports than the ones typed
+    for spec in ("1_0", "1_000", "1_0-1_2", "٨٠", "１２３"):
+        try:
+            parse_ports(spec)
+        except ValueError:
+            continue
+        raise AssertionError(f"expected ValueError for {spec!r}")
+
+
 def test_resolve_localhost():
     assert resolve_target("localhost") == "127.0.0.1"
 
